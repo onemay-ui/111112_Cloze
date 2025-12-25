@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>統測單字語塊大補帖</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f8fafc;
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Hide scrollbar for clean UI */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- ICON COMPONENTS (Inline SVGs) ---
+        const Icon = ({ path, className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                {path}
+            </svg>
+        );
+
+        const Icons = {
+            Layers: (props) => <Icon {...props} path={<><polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 17 12 22 22 17" /><polyline points="2 12 12 17 22 12" /></>} />,
+            CheckCircle: (props) => <Icon {...props} path={<><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></>} />,
+            Volume2: (props) => <Icon {...props} path={<><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" /></>} />,
+            ArrowRight: (props) => <Icon {...props} path={<><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></>} />,
+            RotateCcw: (props) => <Icon {...props} path={<><path d="M1 4v6h6" /><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" /></>} />,
+            Star: (props) => <Icon {...props} path={<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />} />,
+            Home: (props) => <Icon {...props} path={<><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></>} />,
+            List: (props) => <Icon {...props} path={<><line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" /><line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" /></>} />,
+            Lightbulb: (props) => <Icon {...props} path={<><line x1="9" y1="18" x2="15" y2="18" /><line x1="10" y1="22" x2="14" y2="22" /><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 12 2a4.65 4.65 0 0 0-4.5 8.5c.75.75 1.22 1.51 1.41 2.5" /></>} />,
+            FileText: (props) => <Icon {...props} path={<><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></>} />,
+            X: (props) => <Icon {...props} path={<><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></>} />,
+            Check: (props) => <Icon {...props} path={<polyline points="20 6 9 17 4 12" />} />
+        };
+
+        // --- 資料庫 ---
+
+        const DATA_SOURCE = [
+            {
+                category: "111-P1: 兒童與電腦",
+                color: "bg-blue-100 text-blue-800 border-blue-200",
+                items: [
+                    { id: '1-1', en: "as early as possible", zh: "越早越好", note: "記法：像 as soon as possible" },
+                    { id: '1-2', en: "think differently", zh: "想法不同", note: "關鍵字：different (不同)" },
+                    { id: '1-3', en: "deal with", zh: "處理；應付", note: "考試超常考！" },
+                    { id: '1-4', en: "modern life", zh: "現代生活", note: "modern (摩登的/現代的)" },
+                    { id: '1-5', en: "such as", zh: "例如", note: "後面接名詞例子" },
+                    { id: '1-6', en: "do schoolwork", zh: "做學校功課", note: "類似 do homework" },
+                    { id: '1-7', en: "make friends", zh: "交朋友", note: "朋友是用「做」出來的" },
+                    { id: '1-8', en: "be worried that", zh: "擔心...", note: "worry 的形容詞用法" },
+                    { id: '1-9', en: "spend time", zh: "花時間", note: "看到 spend，後面找 V-ing" },
+                    { id: '1-10', en: "in front of", zh: "在...前面", note: "位置介系詞" },
+                    { id: '1-11', en: "interact with", zh: "與...互動", note: "interact + with" },
+                    { id: '1-12', en: "get used to", zh: "習慣於...", note: "這是慢慢習慣的過程" },
+                    { id: '1-k1', en: "believe", zh: "相信；認為", note: "單字", type: "word" },
+                    { id: '1-k2', en: "skill", zh: "技巧；技能", note: "單字", type: "word" },
+                    { id: '1-k3', en: "activity", zh: "活動", note: "單字", type: "word" },
+                    { id: '1-k4', en: "balance", zh: "平衡", note: "balance A and B", type: "word" },
+                ]
+            },
+            {
+                category: "111-P2: 新二代返鄉",
+                color: "bg-green-100 text-green-800 border-green-200",
+                items: [
+                    { id: '2-1', en: "government project", zh: "政府計畫", note: "government (政府)" },
+                    { id: '2-2', en: "provide funds", zh: "提供資金", note: "provide 提供 + money" },
+                    { id: '2-3', en: "foreign-born", zh: "外國出生的", note: "born (出生)" },
+                    { id: '2-4', en: "go back to", zh: "回到...", note: "go back home" },
+                    { id: '2-5', en: "encourage children", zh: "鼓勵孩子", note: "encourage (給勇氣)" },
+                    { id: '2-6', en: "trans-national", zh: "跨國的", note: "trans 跨越 + national 國家的" },
+                    { id: '2-7', en: "stay there", zh: "待在那裡", note: "stay (停留)" },
+                    { id: '2-8', en: "social worker", zh: "社工人員", note: "social (社會的)" },
+                    { id: '2-9', en: "observe from the side", zh: "從旁觀察", note: "side (旁邊)" },
+                    { id: '2-10', en: "apply to", zh: "應用於...", note: "app 的動詞形式" },
+                    { id: '2-11', en: "future jobs", zh: "未來的工作", note: "future (未來)" },
+                    { id: '2-12', en: "build a connection", zh: "建立連結", note: "build 建造 + connection 關係" },
+                    { id: '2-k1', en: "project", zh: "計畫；專案", note: "單字", type: "word" },
+                    { id: '2-k2', en: "encourage", zh: "鼓勵", note: "單字", type: "word" },
+                    { id: '2-k3', en: "experience", zh: "體驗；經驗", note: "單字", type: "word" },
+                    { id: '2-k4', en: "native land", zh: "故鄉", note: "native (本地的)", type: "word" },
+                ]
+            },
+            {
+                category: "112-P1: 賞鯨活動",
+                color: "bg-blue-100 text-cyan-800 border-cyan-200",
+                items: [
+                    { id: '3-1', en: "easily found", zh: "容易被發現", note: "easy + find 的被動" },
+                    { id: '3-2', en: "swim past", zh: "游過；游經", note: "past (經過)" },
+                    { id: '3-3', en: "east coast", zh: "東海岸", note: "coast (海岸線)" },
+                    { id: '3-4', en: "become popular", zh: "變得受歡迎", note: "popular (流行的)" },
+                    { id: '3-5', en: "best time", zh: "最佳時機", note: "good - better - best" },
+                    { id: '3-6', en: "calm sea", zh: "平靜的海面", note: "calm (冷靜/平靜)" },
+                    { id: '3-7', en: "major part", zh: "主要部分", note: "major (主要的)" },
+                    { id: '3-8', en: "tourism industry", zh: "觀光產業", note: "tour (旅遊)" },
+                    { id: '3-9', en: "have a chance", zh: "有機會", note: "chance = opportunity" },
+                    { id: '3-10', en: "see whales", zh: "看鯨魚", note: "" },
+                    { id: '3-11', en: "in Yilan", zh: "在宜蘭", note: "城市前面用 in" },
+                    { id: '3-12', en: "take a boat", zh: "搭船", note: "搭乘交通工具用 take" },
+                    { id: '3-k1', en: "coast", zh: "海岸", note: "單字", type: "word" },
+                    { id: '3-k2', en: "visitor", zh: "遊客", note: "visit + or (人)", type: "word" },
+                    { id: '3-k3', en: "luck", zh: "運氣", note: "單字", type: "word" },
+                    { id: '3-k4', en: "industry", zh: "產業；工業", note: "單字", type: "word" },
+                ]
+            },
+            {
+                category: "112-P2: 旁觀者效應",
+                color: "bg-purple-100 text-purple-800 border-purple-200",
+                items: [
+                    { id: '4-1', en: "need help", zh: "需要幫忙", note: "help!" },
+                    { id: '4-2', en: "be called", zh: "被稱為...", note: "is called" },
+                    { id: '4-3', en: "studies show", zh: "研究顯示", note: "study (研究)" },
+                    { id: '4-4', en: "be likely to", zh: "有可能...", note: "比 possible 更常用來描述趨勢" },
+                    { id: '4-5', en: "if he is alone", zh: "如果他獨處", note: "alone (孤單一人)" },
+                    { id: '4-6', en: "people around", zh: "周圍的人", note: "around (周圍)" },
+                    { id: '4-7', en: "may not help", zh: "可能不幫忙", note: "may (可能)" },
+                    { id: '4-8', en: "assume that", zh: "假設/認為", note: "心裡覺得理所當然" },
+                    { id: '4-9', en: "take care of", zh: "處理；照顧", note: "= look after" },
+                    { id: '4-10', en: "someone else", zh: "其他人", note: "else (其他的)" },
+                    { id: '4-11', en: "shared among", zh: "在...之間分擔", note: "share (分享)" },
+                    { id: '4-12', en: "responsibility", zh: "責任", note: "必考長單字！" },
+                    { id: '4-k1', en: "alone", zh: "獨自的", note: "單字", type: "word" },
+                    { id: '4-k2', en: "crowd", zh: "群眾；人群", note: "單字", type: "word" },
+                    { id: '4-k3', en: "assume", zh: "假設；認定", note: "單字", type: "word" },
+                    { id: '4-k4', en: "phenomenon", zh: "現象", note: "認得長相就好", type: "word" },
+                ]
+            }
+        ];
+
+        const MOCK_EXAM_DATA = [
+            {
+                id: '111-21',
+                year: '111年',
+                passage: '兒童與電腦',
+                question: "______ some people believe that children should learn to use a computer as early as possible, others think differently.",
+                options: [
+                    { id: 'A', text: 'Because' },
+                    { id: 'B', text: 'Although' },
+                    { id: 'C', text: 'If' },
+                    { id: 'D', text: 'Once' }
+                ],
+                correct: 'B',
+                rationale: "句子前半部說「有些人認為越早越好」，後半部說「其他人想法不同」，前後語意相反，故選表示讓步/轉折的連接詞 Although。"
+            },
+            {
+                id: '111-22',
+                year: '111年',
+                passage: '兒童與電腦',
+                question: "...deal with the challenges of modern life, ______ doing schoolwork, playing games, and making friends.",
+                options: [
+                    { id: 'A', text: 'due to' },
+                    { id: 'B', text: 'in spite of' },
+                    { id: 'C', text: 'instead of' },
+                    { id: 'D', text: 'such as' }
+                ],
+                correct: 'D',
+                rationale: "空格後面列舉了具體項目（做功課、玩遊戲、交朋友），用來舉例說明前面的 challenges/tasks，故選 such as (例如)。"
+            },
+            {
+                id: '111-23',
+                year: '111年',
+                passage: '兒童與電腦',
+                question: "______, other people are worried that too much time on the computer may hurt a child’s creativity.",
+                options: [
+                    { id: 'A', text: 'Besides' },
+                    { id: 'B', text: 'Therefore' },
+                    { id: 'C', text: 'However' },
+                    { id: 'D', text: 'Similarly' }
+                ],
+                correct: 'C',
+                rationale: "文章從支持派轉向反對派（other people are worried...），語氣發生轉折，故選轉折副詞 However (然而)。"
+            },
+            {
+                id: '111-24',
+                year: '111年',
+                passage: '兒童與電腦',
+                question: "For example, if children ______ all their time sitting in front of a computer, they will not learn to interact with real people.",
+                options: [
+                    { id: 'A', text: 'spend' },
+                    { id: 'B', text: 'take' },
+                    { id: 'C', text: 'cost' },
+                    { id: 'D', text: 'pay' }
+                ],
+                correct: 'A',
+                rationale: "主詞是人 (children)，且句型為 spend + 時間 + V-ing (sitting)，故選 spend (花費)。"
+            },
+            {
+                id: '111-25',
+                year: '111年',
+                passage: '兒童與電腦',
+                question: "A balance between computer use and other activities is probably what modern parents should get ______.",
+                options: [
+                    { id: 'A', text: 'use to' },
+                    { id: 'B', text: 'used to' },
+                    { id: 'C', text: 'using to' },
+                    { id: 'D', text: 'used' }
+                ],
+                correct: 'B',
+                rationale: "片語 get used to 意為「習慣於...」。此處為名詞子句結構，parents should get used to (the balance)，故選 used to。"
+            },
+            {
+                id: '111-26',
+                year: '111年',
+                passage: '返鄉計畫',
+                question: "Two government projects in Taiwan provide funds for children of ______ parents to go back to their grandparents’ home countries.",
+                options: [
+                    { id: 'A', text: 'high-tech' },
+                    { id: 'B', text: 'hard-working' },
+                    { id: 'C', text: 'ready-made' },
+                    { id: 'D', text: 'foreign-born' }
+                ],
+                correct: 'D',
+                rationale: "根據上下文，這些計畫是針對「外籍配偶」的子女，故父母應是 foreign-born (外國出生的)。"
+            },
+            {
+                id: '111-27',
+                year: '111年',
+                passage: '返鄉計畫',
+                question: "The first project is designed to encourage these children to ______ trans-national culture...",
+                options: [
+                    { id: 'A', text: 'imagine' },
+                    { id: 'B', text: 'experience' },
+                    { id: 'C', text: 'survive' },
+                    { id: 'D', text: 'gossip' }
+                ],
+                correct: 'B',
+                rationale: "計畫目的是讓孩子回到祖父母家鄉去「親身體驗」跨國文化與家庭生活，故選 experience。"
+            },
+            {
+                id: '111-28',
+                year: '111年',
+                passage: '返鄉計畫',
+                question: "They can stay there for two weeks ______ their teachers or social workers can observe from the side.",
+                options: [
+                    { id: 'A', text: 'since' },
+                    { id: 'B', text: 'until' },
+                    { id: 'C', text: 'while' },
+                    { id: 'D', text: 'whether' }
+                ],
+                correct: 'C',
+                rationale: "描述兩個同時進行的動作：孩子待在那裡生活，while（同時）老師或社工在旁觀察。"
+            },
+            {
+                id: '111-29',
+                year: '111年',
+                passage: '返鄉計畫',
+                question: "This knowledge can be ______ to their future jobs.",
+                options: [
+                    { id: 'A', text: 'admitted' },
+                    { id: 'B', text: 'adjusted' },
+                    { id: 'C', text: 'applied' },
+                    { id: 'D', text: 'adapted' }
+                ],
+                correct: 'C',
+                rationale: "片語 apply to 意為「應用於...」。文意指將學到的知識應用在未來的工作上。"
+            },
+            {
+                id: '111-30',
+                year: '111年',
+                passage: '返鄉計畫',
+                question: "It is hoped that the children can build a close ______ with their mothers’ or fathers’ native lands.",
+                options: [
+                    { id: 'A', text: 'direction' },
+                    { id: 'B', text: 'attraction' },
+                    { id: 'C', text: 'connection' },
+                    { id: 'D', text: 'introduction' }
+                ],
+                correct: 'C',
+                rationale: "build a connection with... 意為「與...建立連結」。計畫希望孩子能與父母的家鄉建立緊密關係。"
+            },
+            {
+                id: '112-21',
+                year: '112年',
+                passage: '賞鯨活動',
+                question: "Whales are easily found, ______ they swim past Taiwan’s east coast...",
+                options: [
+                    { id: 'A', text: 'for' },
+                    { id: 'B', text: 'nor' },
+                    { id: 'C', text: 'so' },
+                    { id: 'D', text: 'yet' }
+                ],
+                correct: 'A',
+                rationale: "前後句存在因果關係（鯨魚容易被發現，因為牠們游經東海岸）。這裡的 for 作對等連接詞使用，表示補充說明的「因為」。"
+            },
+            {
+                id: '112-22',
+                year: '112年',
+                passage: '賞鯨活動',
+                question: "Today, whale watching has ______ a popular activity.",
+                options: [
+                    { id: 'A', text: 'kept' },
+                    { id: 'B', text: 'made' },
+                    { id: 'C', text: 'played' },
+                    { id: 'D', text: 'become' }
+                ],
+                correct: 'D',
+                rationale: "句型為現在完成式 has + V-pp。語意為賞鯨已經「變成」受歡迎的活動。"
+            },
+            {
+                id: '112-23',
+                year: '112年',
+                passage: '賞鯨活動',
+                question: "The best time for whale watching is... when the sea is ______.",
+                options: [
+                    { id: 'A', text: 'rough' },
+                    { id: 'B', text: 'calm' },
+                    { id: 'C', text: 'noisy' },
+                    { id: 'D', text: 'busy' }
+                ],
+                correct: 'B',
+                rationale: "賞鯨船出海，海象平穩才適合觀賞且安全，故選 calm (平靜的)。Rough (波濤洶湧) 為反義。"
+            },
+            {
+                id: '112-24',
+                year: '112年',
+                passage: '賞鯨活動',
+                question: "Whale watching has become a major ______ of the tourism industry in Yilan, Hualien, and Taitung.",
+                options: [
+                    { id: 'A', text: 'part' },
+                    { id: 'B', text: 'role' },
+                    { id: 'C', text: 'side' },
+                    { id: 'D', text: 'area' }
+                ],
+                correct: 'A',
+                rationale: "a major part of... 意為「...的主要部分」。賞鯨是觀光產業的重要一環。"
+            },
+            {
+                id: '112-25',
+                year: '112年',
+                passage: '賞鯨活動',
+                question: "Visitors have a good ______ to see whales...",
+                options: [
+                    { id: 'A', text: 'luck' },
+                    { id: 'B', text: 'fate' },
+                    { id: 'C', text: 'space' },
+                    { id: 'D', text: 'chance' }
+                ],
+                correct: 'D',
+                rationale: "have a good chance to... 是常見片語，意指「有很大的機會做某事」。"
+            },
+            {
+                id: '112-26',
+                year: '112年',
+                passage: '旁觀者效應',
+                question: "This is a phenomenon ______ the “Bystander Effect.”",
+                options: [
+                    { id: 'A', text: 'called' },
+                    { id: 'B', text: 'calling' },
+                    { id: 'C', text: 'call' },
+                    { id: 'D', text: 'calls' }
+                ],
+                correct: 'A',
+                rationale: "此處為過去分詞片語作後位修飾，修飾前面的 phenomenon。即 a phenomenon (which is) called...（一個被稱為...的現象）。"
+            },
+            {
+                id: '112-27',
+                year: '112年',
+                passage: '旁觀者效應',
+                question: "Studies show that a person is more ______ to help if he is alone.",
+                options: [
+                    { id: 'A', text: 'possible' },
+                    { id: 'B', text: 'probable' },
+                    { id: 'C', text: 'likely' },
+                    { id: 'D', text: 'capable' }
+                ],
+                correct: 'C',
+                rationale: "be likely to + V 是固定用法，表示「有可能做...」。Possible 和 Probable 通常主詞為「事情」而非人。"
+            },
+            {
+                id: '112-28',
+                year: '112年',
+                passage: '旁觀者效應',
+                question: "______, if there are many people around, they may not help.",
+                options: [
+                    { id: 'A', text: 'Therefore' },
+                    { id: 'B', text: 'Furthermore' },
+                    { id: 'C', text: 'Additionally' },
+                    { id: 'D', text: 'However' }
+                ],
+                correct: 'D',
+                rationale: "上一句說「獨處時會幫忙」，這句說「人多時不幫忙」，語氣轉折，故選 However (然而)。"
+            },
+            {
+                id: '112-29',
+                year: '112年',
+                passage: '旁觀者效應',
+                question: "They often ______ that someone else will take care of the problem.",
+                options: [
+                    { id: 'A', text: 'deny' },
+                    { id: 'B', text: 'regret' },
+                    { id: 'C', text: 'prove' },
+                    { id: 'D', text: 'assume' }
+                ],
+                correct: 'D',
+                rationale: "旁觀者心裡通常會「認定/假設」別人會去處理，所以自己不用動手，故選 assume。"
+            },
+            {
+                id: '112-30',
+                year: '112年',
+                passage: '旁觀者效應',
+                question: "This is because the ______ is shared among the crowd.",
+                options: [
+                    { id: 'A', text: 'activity' },
+                    { id: 'B', text: 'government' },
+                    { id: 'C', text: 'responsibility' },
+                    { id: 'D', text: 'pressure' }
+                ],
+                correct: 'C',
+                rationale: "這是心理學上的「責任分散」概念。因為人多，救助的「責任」被群眾分擔了，個人的責任感因此降低。"
+            }
+        ];
+
+        // --- 語音合成功能 ---
+        const speak = (text) => {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.8;
+                window.speechSynthesis.speak(utterance);
+            }
+        };
+
+        // --- 主應用程式 ---
+        function WordChunkBooster() {
+            const [screen, setScreen] = useState('home'); // home, list, quiz, exam
+            const [selectedCategory, setSelectedCategory] = useState(null); 
+            
+            const goHome = () => {
+                setScreen('home');
+                setSelectedCategory(null);
+            };
+
+            return (
+                <div className="min-h-screen bg-slate-50 font-sans text-slate-800">
+                    {/* 頂部導航 */}
+                    <nav className="bg-white shadow-sm p-4 sticky top-0 z-10">
+                        <div className="max-w-md mx-auto flex justify-between items-center">
+                            <div className="flex items-center gap-2 font-bold text-xl text-indigo-700 cursor-pointer" onClick={goHome}>
+                                <Icons.Layers className="w-6 h-6" />
+                                單字語塊大補帖
+                            </div>
+                            {screen !== 'home' && (
+                                <button onClick={goHome} className="p-2 text-slate-500 hover:bg-slate-100 rounded-full">
+                                    <Icons.Home className="w-5 h-5" />
+                                </button>
+                            )}
+                        </div>
+                    </nav>
+
+                    {/* 主內容區 */}
+                    <main className="max-w-md mx-auto p-4 pb-20">
+                        {screen === 'home' && <HomeScreen setScreen={setScreen} setSelectedCategory={setSelectedCategory} />}
+                        {screen === 'list' && <ListView categoryIdx={selectedCategory} />}
+                        {screen === 'quiz' && <QuizView categoryIdx={selectedCategory} goHome={goHome} />}
+                        {screen === 'exam' && <MockExamView goHome={goHome} />}
+                    </main>
+                </div>
+            );
+        }
+
+        // --- 1. 首頁選單 ---
+        function HomeScreen({ setScreen, setSelectedCategory }) {
+            const handleSelect = (idx, mode) => {
+                setSelectedCategory(idx);
+                setScreen(mode);
+            };
+
+            return (
+                <div className="animate-fade-in space-y-6">
+                    <div className="text-center py-4">
+                        <h2 className="text-2xl font-bold text-slate-700">選擇複習範圍</h2>
+                        <p className="text-slate-500 text-sm mt-1">111-112 統測綜合測驗精選</p>
+                    </div>
+
+                    {DATA_SOURCE.map((cat, idx) => (
+                        <div key={idx} className={`rounded-xl border-2 p-4 transition-all hover:shadow-md ${cat.color} bg-white border-opacity-50`}>
+                            <h3 className="font-bold text-lg mb-3 flex items-center gap-2">
+                                <Icons.Star className="w-5 h-5 fill-current opacity-70" />
+                                {cat.category}
+                            </h3>
+                            <div className="flex gap-2">
+                                <button 
+                                    onClick={() => handleSelect(idx, 'list')}
+                                    className="flex-1 bg-white border border-slate-200 text-slate-600 py-2 rounded-lg text-sm font-bold hover:bg-slate-50 flex items-center justify-center gap-1"
+                                >
+                                    <Icons.List className="w-4 h-4" /> 速讀清單
+                                </button>
+                                <button 
+                                    onClick={() => handleSelect(idx, 'quiz')}
+                                    className="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-bold hover:bg-indigo-700 flex items-center justify-center gap-1 shadow-sm"
+                                >
+                                    <Icons.CheckCircle className="w-4 h-4" /> 測驗
+                                </button>
+                            </div>
+                        </div>
+                    ))}
+
+                    <div className="mt-8 border-t border-slate-200 pt-6">
+                        <h3 className="font-bold text-center text-slate-500 mb-4">學會了嗎？來場真正的考試吧！</h3>
+                        <button 
+                            onClick={() => setScreen('exam')}
+                            className="w-full bg-gradient-to-r from-red-500 to-pink-600 text-white p-4 rounded-xl shadow-lg font-bold text-lg flex items-center justify-center gap-2 transform active:scale-95 transition-transform"
+                        >
+                            <Icons.FileText className="w-6 h-6" /> 綜合測驗驗收 (Mock Exam)
+                        </button>
+                        <p className="text-center text-xs text-slate-400 mt-2">20題真實考題・無提示・即時解析</p>
+                    </div>
+                </div>
+            );
+        }
+
+        // --- 2. 速讀清單 (Cheat Sheet) ---
+        function ListView({ categoryIdx }) {
+            const data = categoryIdx !== null ? [DATA_SOURCE[categoryIdx]] : DATA_SOURCE;
+
+            return (
+                <div className="animate-fade-in pb-10">
+                    <div className="mb-4">
+                        <h2 className="text-xl font-bold text-slate-700">速讀清單</h2>
+                        <p className="text-sm text-slate-500">考前 10 分鐘衝刺專用</p>
+                    </div>
+                    
+                    {data.map((cat, cIdx) => (
+                        <div key={cIdx} className="mb-6 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                            <div className={`p-3 font-bold ${cat.color.split(' ')[0]} ${cat.color.split(' ')[1]}`}>
+                                {cat.category}
+                            </div>
+                            <div className="divide-y divide-slate-100">
+                                {cat.items.map((item) => (
+                                    <div key={item.id} className="p-3 flex justify-between items-start hover:bg-slate-50 transition-colors">
+                                        <div className="flex-1">
+                                            <div className="flex items-center gap-2">
+                                                <span className="font-bold text-lg text-indigo-900">{item.en}</span>
+                                                <button onClick={() => speak(item.en)} className="text-slate-400 hover:text-indigo-500">
+                                                    <Icons.Volume2 className="w-4 h-4" />
+                                                </button>
+                                            </div>
+                                            <div className="text-slate-600">{item.zh}</div>
+                                        </div>
+                                        {item.note && (
+                                            <div className="text-xs text-slate-400 bg-slate-100 px-2 py-1 rounded max-w-[120px] text-right ml-2">
+                                                {item.note}
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            );
+        }
+
+        // --- 3. 語塊測驗 (Quiz) ---
+        function QuizView({ categoryIdx, goHome }) {
+            const [questions, setQuestions] = useState([]);
+            const [currentIndex, setCurrentIndex] = useState(0);
+            const [score, setScore] = useState(0);
+            const [showResult, setShowResult] = useState(false);
+            const [selectedOption, setSelectedOption] = useState(null);
+            const [isCorrect, setIsCorrect] = useState(null);
+
+            useEffect(() => {
+                let pool = [];
+                if (categoryIdx !== null) {
+                    pool = DATA_SOURCE[categoryIdx].items;
+                } else {
+                    DATA_SOURCE.forEach(cat => {
+                        pool = [...pool, ...cat.items];
+                    });
+                }
+
+                const shuffledPool = [...pool].sort(() => Math.random() - 0.5);
+                const quizSet = shuffledPool.slice(0, Math.min(10, pool.length));
+                
+                const questionsWithOptions = quizSet.map(q => {
+                    const distractors = pool
+                        .filter(i => i.id !== q.id)
+                        .sort(() => Math.random() - 0.5)
+                        .slice(0, 3)
+                        .map(i => i.zh);
+                    
+                    const options = [...distractors, q.zh].sort(() => Math.random() - 0.5);
+                    return { ...q, options };
+                });
+
+                setQuestions(questionsWithOptions);
+            }, [categoryIdx]);
+
+            const handleAnswer = (option) => {
+                if (selectedOption) return;
+
+                const correct = questions[currentIndex].zh;
+                setSelectedOption(option);
+                
+                if (option === correct) {
+                    setIsCorrect(true);
+                    setScore(s => s + 10);
+                } else {
+                    setIsCorrect(false);
+                }
+
+                setTimeout(() => {
+                    if (currentIndex < questions.length - 1) {
+                        setCurrentIndex(prev => prev + 1);
+                        setSelectedOption(null);
+                        setIsCorrect(null);
+                    } else {
+                        setShowResult(true);
+                    }
+                }, 1500);
+            };
+
+            if (questions.length === 0) return <div className="p-8 text-center">載入中...</div>;
+
+            if (showResult) {
+                return (
+                    <div className="flex flex-col items-center justify-center h-[calc(100vh-100px)] animate-fade-in text-center">
+                        <div className="bg-yellow-100 p-6 rounded-full mb-6">
+                            <Icons.Layers className="w-16 h-16 text-yellow-600" />
+                        </div>
+                        <h2 className="text-3xl font-bold text-slate-800 mb-2">測驗結束！</h2>
+                        <p className="text-slate-500 mb-8">做得好！每一個練習都在幫你進步。</p>
+                        <div className="text-5xl font-black text-indigo-600 mb-8">
+                            {score} <span className="text-xl text-slate-400 font-medium">/ {questions.length * 10}</span>
+                        </div>
+                        <button onClick={goHome} className="bg-indigo-600 text-white px-8 py-3 rounded-full font-bold shadow-lg hover:bg-indigo-700 transition-colors flex items-center gap-2">
+                            <Icons.RotateCcw className="w-5 h-5" /> 再試一次 / 回首頁
+                        </button>
+                    </div>
+                );
+            }
+
+            const currentQ = questions[currentIndex];
+
+            return (
+                <div className="max-w-md mx-auto py-4">
+                    <div className="mb-6">
+                        <div className="flex justify-between text-xs text-slate-400 font-bold mb-1">
+                            <span>Question {currentIndex + 1}</span>
+                            <span>{questions.length} total</span>
+                        </div>
+                        <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
+                            <div 
+                                className="h-full bg-indigo-500 transition-all duration-300"
+                                style={{ width: `${((currentIndex + 1) / questions.length) * 100}%` }}
+                            ></div>
+                        </div>
+                    </div>
+
+                    <div className="bg-white rounded-2xl shadow-lg border border-indigo-50 p-8 text-center mb-6 min-h-[200px] flex flex-col justify-center items-center relative overflow-hidden">
+                        {isCorrect === true && (
+                            <div className="absolute inset-0 bg-green-100/50 flex items-center justify-center animate-fade-in">
+                                <Icons.CheckCircle className="w-16 h-16 text-green-500" />
+                            </div>
+                        )}
+                        {isCorrect === false && (
+                            <div className="absolute inset-0 bg-red-100/50 flex items-center justify-center animate-fade-in">
+                                <div className="bg-white px-4 py-2 rounded-lg shadow text-red-500 font-bold">
+                                    正確答案：{currentQ.zh}
+                                </div>
+                            </div>
+                        )}
+                        
+                        <h3 className="text-2xl font-extrabold text-slate-800 mb-4">{currentQ.en}</h3>
+                        <button 
+                            onClick={() => speak(currentQ.en)}
+                            className="bg-indigo-50 text-indigo-500 p-2 rounded-full hover:bg-indigo-100 transition-colors"
+                        >
+                            <Icons.Volume2 className="w-6 h-6" />
+                        </button>
+                    </div>
+
+                    <div className="grid gap-3">
+                        {currentQ.options.map((opt, idx) => {
+                            let btnClass = "bg-white border-2 border-slate-200 text-slate-700 hover:border-indigo-400 hover:bg-indigo-50";
+                            
+                            if (selectedOption) {
+                                if (opt === currentQ.zh) btnClass = "bg-green-100 border-green-500 text-green-800"; 
+                                else if (opt === selectedOption) btnClass = "bg-red-100 border-red-500 text-red-800"; 
+                                else btnClass = "bg-slate-50 border-slate-100 text-slate-400 opacity-50"; 
+                            }
+
+                            return (
+                                <button
+                                    key={idx}
+                                    onClick={() => handleAnswer(opt)}
+                                    disabled={!!selectedOption}
+                                    className={`p-4 rounded-xl font-bold text-lg transition-all shadow-sm active:scale-98 ${btnClass}`}
+                                >
+                                    {opt}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+            );
+        }
+
+        // --- 4. 綜合測驗驗收 (Mock Exam View) ---
+        function MockExamView({ goHome }) {
+            const [qIndex, setQIndex] = useState(0);
+            const [selectedOption, setSelectedOption] = useState(null);
+            const [showExplanation, setShowExplanation] = useState(false);
+            const [correctCount, setCorrectCount] = useState(0);
+
+            const question = MOCK_EXAM_DATA[qIndex];
+
+            const handleSelect = (optionId) => {
+                if (showExplanation) return; 
+
+                setSelectedOption(optionId);
+                setShowExplanation(true);
+
+                if (optionId === question.correct) {
+                    setCorrectCount(prev => prev + 1);
+                }
+            };
+
+            const nextQuestion = () => {
+                if (qIndex < MOCK_EXAM_DATA.length - 1) {
+                    setQIndex(prev => prev + 1);
+                    setSelectedOption(null);
+                    setShowExplanation(false);
+                } else {
+                    setQIndex(-1); // Finished
+                }
+            };
+
+            if (qIndex === -1) {
+                return (
+                    <div className="flex flex-col items-center justify-center h-[calc(100vh-100px)] animate-fade-in text-center">
+                        <div className="bg-red-100 p-6 rounded-full mb-6">
+                            <Icons.FileText className="w-16 h-16 text-red-600" />
+                        </div>
+                        <h2 className="text-3xl font-bold text-slate-800 mb-2">驗收完成！</h2>
+                        <p className="text-slate-500 mb-8">做得好！這就是統測的真實難度。</p>
+                        <div className="text-5xl font-black text-indigo-600 mb-8">
+                            {correctCount} <span className="text-xl text-slate-400 font-medium">/ {MOCK_EXAM_DATA.length} 題</span>
+                        </div>
+                        <button onClick={goHome} className="bg-indigo-600 text-white px-8 py-3 rounded-full font-bold shadow-lg hover:bg-indigo-700 transition-colors flex items-center gap-2">
+                            <Icons.RotateCcw className="w-5 h-5" /> 返回首頁
+                        </button>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="max-w-md mx-auto py-2">
+                    <div className="flex justify-between items-center mb-4">
+                        <div className="flex gap-2 text-xs font-bold">
+                            <span className="bg-slate-200 text-slate-600 px-2 py-1 rounded">{question.year}</span>
+                            <span className="bg-indigo-100 text-indigo-600 px-2 py-1 rounded">{question.passage}</span>
+                        </div>
+                        <div className="text-xs font-mono text-slate-400">
+                            {qIndex + 1} / {MOCK_EXAM_DATA.length}
+                        </div>
+                    </div>
+
+                    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-6">
+                        <div className="text-lg leading-relaxed font-medium text-slate-800">
+                            {question.question.split(/______|\.\.\./).map((part, i, arr) => (
+                                <React.Fragment key={i}>
+                                    {part}
+                                    {i < arr.length - 1 && (
+                                        question.question.includes('______') && i === 0 
+                                            ? <span className="border-b-2 border-slate-800 px-2 mx-1 inline-block min-w-[30px] text-center font-bold">{qIndex + 21}</span> 
+                                            : '...'
+                                    )}
+                                </React.Fragment>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="grid gap-3 mb-6">
+                        {question.options.map((opt) => {
+                            let btnClass = "border-2 bg-white border-slate-200 text-slate-700 hover:border-indigo-300";
+                            let icon = null;
+                            
+                            if (showExplanation) {
+                                if (opt.id === question.correct) {
+                                    btnClass = "bg-green-50 border-green-500 text-green-800"; // Correct
+                                    icon = <Icons.Check className="w-5 h-5" />;
+                                } else if (opt.id === selectedOption) {
+                                    btnClass = "bg-red-50 border-red-300 text-red-800"; // Wrong
+                                    icon = <Icons.X className="w-5 h-5" />;
+                                } else {
+                                    btnClass = "bg-slate-50 border-slate-100 text-slate-400 opacity-50"; // Others
+                                }
+                            }
+
+                            return (
+                                <button 
+                                    key={opt.id}
+                                    onClick={() => handleSelect(opt.id)}
+                                    disabled={showExplanation}
+                                    className={`p-4 rounded-xl text-left font-bold transition-all flex justify-between items-center ${btnClass}`}
+                                >
+                                    <div className="flex gap-3">
+                                        <span className="opacity-60 font-mono">{opt.id}.</span>
+                                        <span>{opt.text}</span>
+                                    </div>
+                                    {icon}
+                                </button>
+                            )
+                        })}
+                    </div>
+
+                    {showExplanation && (
+                        <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-5 animate-fade-in mb-20">
+                            <h4 className="font-bold text-yellow-800 mb-2 flex items-center gap-2">
+                                <Icons.Lightbulb className="w-5 h-5" /> 解析：
+                            </h4>
+                            <p className="text-yellow-900 leading-relaxed text-sm">
+                                {question.rationale}
+                            </p>
+                            <div className="mt-4 text-right">
+                                <button 
+                                    onClick={nextQuestion}
+                                    className="bg-indigo-600 text-white px-6 py-2 rounded-full font-bold shadow-md hover:bg-indigo-700 transition-colors inline-flex items-center gap-1"
+                                >
+                                    {qIndex === MOCK_EXAM_DATA.length - 1 ? "查看結果" : "下一題"} <Icons.ArrowRight className="w-4 h-4" />
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<WordChunkBooster />);
+    </script>
+</body>
+</html>
